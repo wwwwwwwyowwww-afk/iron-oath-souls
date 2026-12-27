@@ -335,17 +335,21 @@ export function buildKnightParts(armorStyle = 'medium') {
   arm.addCylinder(0, -0.18, 0, 0.075 * scaleArm, 0.062 * scaleArm, 0.36, 8, plate);
   arm.addSphere(0, -0.38, 0, 0.065 * scaleArm, 4, 8, dark);
 
-  const leg = createMeshBuilder();
-  leg.addCylinder(0, -0.22, 0, 0.095 * scaleArm, 0.078 * scaleArm, 0.44, 8, dark);
-  leg.addCylinder(0, -0.58, 0, 0.078 * scaleArm, 0.068 * scaleArm, 0.36, 8, plate);
-  leg.addBox(0, -0.78, 0.04, 0.12 * scaleArm, 0.08, 0.22, dark);
+  const thigh = createMeshBuilder();
+  thigh.addCylinder(0, -0.21, 0, 0.095 * scaleArm, 0.078 * scaleArm, 0.42, 8, dark);
+  thigh.addSphere(0, -0.42, 0.015, 0.075 * scaleArm, 4, 8, plate); // knee joint
+
+  const shin = createMeshBuilder();
+  shin.addCylinder(0, -0.19, 0, 0.078 * scaleArm, 0.066 * scaleArm, 0.38, 8, plate);
+  shin.addBox(0, -0.39, 0.04, 0.12 * scaleArm, 0.08, 0.22, dark);
 
   return {
     torso: torso.build(),
     head: head.build(),
     cape: capeMesh.build(),
     arm: arm.build(),
-    leg: leg.build()
+    thigh: thigh.build(),
+    shin: shin.build()
   };
 }
 

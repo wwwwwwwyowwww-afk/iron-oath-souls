@@ -159,6 +159,26 @@ export class ParticleSystem {
     }
   }
 
+  spawnRollDust(pos, count = 10, heavy = false) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = (heavy ? 1.4 : 0.9) + Math.random() * 1.6;
+      this.spawn({
+        x: pos[0] + Math.cos(a) * 0.28,
+        y: 0.12 + Math.random() * 0.18,
+        z: pos[2] + Math.sin(a) * 0.28,
+        vx: Math.cos(a) * spd,
+        vy: 0.4 + Math.random() * 0.9,
+        vz: Math.sin(a) * spd,
+        size: heavy ? 0.26 : 0.18,
+        endSize: heavy ? 0.48 : 0.34,
+        r: 0.52, g: 0.54, b: 0.58, a: 0.42,
+        life: 0.32 + Math.random() * 0.22,
+        drag: 2.8
+      });
+    }
+  }
+
   spawnShockwave(pos, color = [1.0, 0.48, 0.14], maxRadius = 6.0, duration = 0.48) {
     this.shockwaves.push({
       x: pos[0], y: 0.08, z: pos[2],
