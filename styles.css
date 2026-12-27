@@ -1,17 +1,19 @@
 :root {
   --bg-obsidian: #0b0d11;
-  --panel-bg: rgba(13, 15, 20, 0.90);
-  --panel-elevated: rgba(20, 23, 29, 0.94);
+  --panel-bg: rgba(12, 14, 19, 0.90);
+  --tac-bg: rgba(13, 16, 22, 0.72);
   --border-gold: rgba(206, 170, 96, 0.34);
   --border-gold-strong: rgba(218, 182, 108, 0.65);
+  --border-tac: rgba(235, 227, 208, 0.22);
   --text-parchment: #ebe3d0;
   --text-muted: #9b9587;
   --gold-accent: #d4aa52;
+  --teal-hp: #4ea8c4;
   --crimson-hp: #9c1b1b;
-  --crimson-bright: #c42929;
-  --ghost-amber: #d8a93e;
-  --stamina-green: #387c49;
-  --stamina-bright: #4ea262;
+  --crimson-bright: #c92b2b;
+  --ghost-amber: #e2b444;
+  --stamina-ivory: #e2e6dc;
+  --stamina-green: #4ea262;
   --font-serif: 'Cinzel', 'Noto Serif TC', 'PMingLiU', 'Georgia', serif;
   --font-sans: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
 }
@@ -37,6 +39,36 @@ html, body {
   width: 100%;
   height: 100%;
   cursor: crosshair;
+}
+
+/* Subtle Center Aim Reticle */
+.center-reticle {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  pointer-events: none;
+  opacity: 0.42;
+  z-index: 8;
+  transition: opacity 0.2s;
+}
+.center-reticle::before,
+.center-reticle::after {
+  content: '';
+  position: absolute;
+  background: rgba(235, 227, 208, 0.85);
+}
+.center-reticle::before {
+  left: 6.5px; top: 0; width: 1px; height: 14px;
+}
+.center-reticle::after {
+  top: 6.5px; left: 0; height: 1px; width: 14px;
+}
+.center-reticle.hidden {
+  opacity: 0;
 }
 
 /* Lock-On Dot (WBP_LockOnDot) */
@@ -76,180 +108,208 @@ html, body {
   z-index: 10;
 }
 
-/* Top-Left Player Bars & Estus Flask */
-.player-hud-tl {
+/* Top-Center Minimalist Compass Ribbon */
+.compass-bar {
   position: absolute;
-  top: 24px;
-  left: 28px;
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.flask-slot {
-  position: relative;
-  width: 56px;
-  height: 68px;
-  background: linear-gradient(180deg, rgba(22, 24, 30, 0.94), rgba(10, 11, 14, 0.96));
-  border: 1px solid var(--border-gold);
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.85), 0 4px 14px rgba(0, 0, 0, 0.6);
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, 56vw);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+}
+
+.compass-window {
+  position: relative;
+  width: 100%;
+  height: 26px;
   overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
 
-.flask-liquid {
+.compass-track {
   position: absolute;
-  bottom: 0;
+  top: 0;
   left: 0;
-  right: 0;
-  height: 58%;
-  background: linear-gradient(180deg, rgba(222, 134, 42, 0.42), rgba(154, 42, 18, 0.68));
-  transition: height 0.3s ease;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  will-change: transform;
 }
 
-.flask-slot.empty .flask-liquid {
-  height: 0;
-}
-
-.flask-label {
-  position: relative;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-
-.flask-count {
-  position: relative;
-  font-family: var(--font-serif);
-  font-size: 22px;
-  font-weight: 700;
-  color: #f3dfb0;
-  text-shadow: 0 2px 4px #000;
-}
-
-.flask-key {
-  position: absolute;
-  top: 3px;
-  right: 5px;
-  font-size: 10px;
-  color: var(--gold-accent);
-  opacity: 0.85;
-}
-
-.bars-stack {
+.compass-tick {
+  width: 12px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding-top: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
 }
 
-.soul-bar-wrap {
-  position: relative;
-  background: rgba(10, 11, 15, 0.88);
-  border: 1px solid rgba(196, 168, 108, 0.32);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
+.compass-tick-line {
+  width: 1px;
+  height: 5px;
+  background: rgba(235, 227, 208, 0.36);
 }
 
-.hp-wrap {
-  width: min(350px, 44vw);
-  height: 15px;
+.compass-tick.major .compass-tick-line {
+  height: 8px;
+  background: rgba(235, 227, 208, 0.8);
 }
 
-.stamina-wrap {
-  width: min(265px, 34vw);
-  height: 11px;
+.compass-tick-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(235, 227, 208, 0.86);
+  margin-bottom: 2px;
+  text-shadow: 0 1px 3px #000;
+}
+
+.compass-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.compass-marker {
+  position: absolute;
+  top: 1px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 1;
+  text-shadow: 0 1px 4px #000;
+}
+.compass-marker.boss { color: #e86b4a; }
+.compass-marker.bonfire { color: #f5b342; }
+.compass-marker.orb { color: #7ae5c8; }
+
+.compass-center-caret {
+  margin-top: 1px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.compass-center-caret::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 4px solid rgba(235, 227, 208, 0.85);
+}
+
+.compass-deg {
+  margin-top: 1px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  color: rgba(235, 227, 208, 0.78);
+  text-shadow: 0 1px 3px #000;
+}
+
+/* Top-Center Boss HP Bar (Sits neatly below compass) */
+.boss-hud {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, 76vw);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.boss-hud.visible {
+  opacity: 1;
+}
+
+.boss-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+}
+
+.boss-name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  letter-spacing: 0.16em;
+  color: var(--text-parchment);
+  text-shadow: 0 2px 6px #000;
+}
+
+.boss-subtitle {
+  margin-left: 10px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.boss-combo-dmg {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: #f0ca75;
+  text-shadow: 0 2px 6px #000;
 }
 
 .boss-wrap {
   width: 100%;
-  height: 14px;
-  border-color: rgba(212, 170, 82, 0.45);
+  height: 11px;
+  border-color: rgba(212, 170, 82, 0.48);
+  transform: skewX(-16deg);
 }
 
-.soul-bar-ghost,
-.soul-bar-main {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-}
-
-.soul-bar-ghost {
-  background: linear-gradient(90deg, #a87b1e, var(--ghost-amber));
-}
-
-.hp-main {
-  background: linear-gradient(90deg, #641111, var(--crimson-bright));
-}
-
-.stamina-main {
-  background: linear-gradient(90deg, #255833, var(--stamina-bright));
-}
-
-.boss-main {
-  background: linear-gradient(90deg, #6d1010, #b82323);
-}
-
-.equip-readout {
-  font-size: 12px;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
-  text-shadow: 0 1px 3px #000;
-}
-
-.equip-sep {
-  margin: 0 6px;
-  color: var(--gold-accent);
-}
-
-/* Top-Right Controls */
+/* Top-Right Minimal Controls */
 .hud-tr {
   position: absolute;
-  top: 22px;
-  right: 26px;
+  top: 18px;
+  right: 24px;
   display: flex;
   gap: 8px;
   pointer-events: auto;
 }
 
 .hud-mini-btn {
-  background: rgba(14, 16, 21, 0.86);
-  border: 1px solid var(--border-gold);
+  background: rgba(14, 16, 22, 0.72);
+  border: 1px solid rgba(235, 227, 208, 0.22);
   color: var(--text-parchment);
-  padding: 6px 12px;
-  font-size: 12px;
+  padding: 5px 11px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   cursor: pointer;
+  backdrop-filter: blur(4px);
   transition: border-color 0.2s, background 0.2s;
 }
 
 .hud-mini-btn:hover {
   border-color: var(--border-gold-strong);
-  background: rgba(28, 31, 40, 0.94);
+  background: rgba(28, 31, 40, 0.92);
 }
 
-/* Controls Legend */
+/* Collapsible Controls Legend */
 .controls-panel {
   position: absolute;
-  top: 58px;
-  right: 26px;
-  background: rgba(11, 13, 18, 0.80);
-  border: 1px solid rgba(196, 168, 108, 0.22);
-  padding: 8px 12px;
+  top: 52px;
+  right: 24px;
+  background: rgba(11, 13, 18, 0.86);
+  border: 1px solid rgba(196, 168, 108, 0.25);
+  padding: 9px 13px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: 11px;
-  transition: opacity 0.25s, transform 0.25s;
+  backdrop-filter: blur(6px);
+  transition: opacity 0.22s, transform 0.22s, visibility 0.22s;
 }
 
 .controls-panel.collapsed {
   opacity: 0;
+  visibility: hidden;
   transform: translateY(-6px);
   pointer-events: none;
 }
@@ -265,115 +325,347 @@ html, body {
   font-family: monospace;
   color: var(--gold-accent);
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: 10px;
 }
 
-/* Bottom-Right Souls Counter */
-.souls-counter {
+/* Bottom-Left Angled Status Bars (Reference Style) */
+.player-hud-bl {
   position: absolute;
   bottom: 26px;
-  right: 30px;
+  left: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(300px, 38vw);
+}
+
+.status-tag-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 6px;
+}
+
+.knight-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: rgba(235, 227, 208, 0.92);
+  background: rgba(12, 15, 21, 0.72);
+  border-left: 2px solid var(--gold-accent);
+  padding: 2px 8px;
+}
+
+.hp-num {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(235, 227, 208, 0.85);
+  text-shadow: 0 1px 4px #000;
+}
+
+.skew-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transform: skewX(-18deg);
+}
+
+.soul-bar-wrap {
+  position: relative;
+  background: rgba(10, 12, 17, 0.80);
+  border: 1px solid rgba(235, 227, 208, 0.24);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.hp-wrap {
+  width: 100%;
+  height: 13px;
+}
+
+.stamina-wrap {
+  width: 84%;
+  height: 9px;
+}
+
+.bar-segments {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 48px,
+    rgba(9, 11, 15, 0.55) 48px,
+    rgba(9, 11, 15, 0.55) 50px
+  );
+  pointer-events: none;
+}
+
+.soul-bar-ghost,
+.soul-bar-main {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+.soul-bar-ghost {
+  background: linear-gradient(90deg, #b5831d, var(--ghost-amber));
+}
+
+.hp-main {
+  background: linear-gradient(90deg, #741414, var(--crimson-bright));
+}
+
+.stamina-main {
+  background: linear-gradient(90deg, #9fb8a4, var(--stamina-ivory));
+}
+
+.boss-main {
+  background: linear-gradient(90deg, #6d1010, #c42727);
+}
+
+.armor-sub-readout {
+  font-size: 11px;
+  color: rgba(205, 198, 182, 0.72);
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 3px #000;
+  padding-left: 2px;
+}
+
+/* Bottom-Right Tactical Gear & Weapon Card (Reference Style) */
+.player-hud-br {
+  position: absolute;
+  bottom: 26px;
+  right: 32px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 8px;
+}
+
+.tactical-hints-row {
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgba(235, 227, 208, 0.78);
+  text-shadow: 0 1px 3px #000;
+}
+
+.hint-chip kbd {
+  margin-left: 4px;
+  padding: 1px 5px;
+  font-family: monospace;
+  font-size: 10px;
+  color: #f3dfb0;
+  background: rgba(15, 18, 24, 0.78);
+  border: 1px solid rgba(235, 227, 208, 0.28);
+}
+
+.tactical-dock {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  transform: skewX(-12deg);
+}
+
+.tac-slot {
+  position: relative;
+  width: 62px;
+  height: 70px;
+  background: var(--tac-bg);
+  border: 1px solid var(--border-tac);
+  backdrop-filter: blur(5px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 4px 6px;
+  overflow: hidden;
+}
+
+.tac-slot-key {
+  position: relative;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-accent);
+  background: rgba(0, 0, 0, 0.45);
+  padding: 1px 5px;
+  z-index: 2;
+}
+
+.tac-svg {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  color: #f0dfba;
+  z-index: 2;
+}
+
+.tac-slot-val {
+  position: relative;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-parchment);
+  text-shadow: 0 1px 3px #000;
+  z-index: 2;
+}
+
+.flask-liquid {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(226, 134, 42, 0.36), rgba(164, 42, 18, 0.65));
+  transition: height 0.3s ease;
+  z-index: 1;
+}
+
+.flask-slot.empty .flask-liquid {
+  height: 0;
+}
+
+.souls-diamond {
+  color: var(--gold-accent);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.souls-num {
+  font-size: 13px;
 }
 
 .souls-gain {
+  position: absolute;
+  top: 18px;
+  right: 4px;
   font-family: var(--font-serif);
-  font-size: 15px;
+  font-size: 11px;
   color: #f3d27a;
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.25s, transform 0.25s;
-  text-shadow: 0 2px 6px #000;
+  transition: opacity 0.25s;
+  text-shadow: 0 1px 4px #000;
+  z-index: 3;
 }
 
 .souls-gain.visible {
   opacity: 1;
-  transform: translateY(0);
 }
 
-.souls-box {
+.tac-weapon-card {
+  width: 196px;
+  height: 70px;
+  background: var(--tac-bg);
+  border: 1px solid rgba(212, 170, 82, 0.38);
+  backdrop-filter: blur(5px);
+  padding: 6px 12px;
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tac-weapon-card.fire-enchanted {
+  border-color: rgba(235, 114, 42, 0.65);
+  box-shadow: inset 0 0 18px rgba(214, 78, 22, 0.16);
+}
+
+.weapon-card-top {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  background: rgba(11, 13, 18, 0.86);
-  border: 1px solid var(--border-gold);
-  padding: 7px 16px;
-  min-width: 132px;
-  justify-content: space-between;
+  gap: 8px;
 }
 
-.souls-glyph {
-  color: var(--gold-accent);
-  font-size: 15px;
-}
-
-.souls-total {
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
+.weapon-key-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  background: rgba(235, 227, 208, 0.14);
   color: var(--text-parchment);
 }
 
-/* Bottom-Center Boss HP Bar */
-.boss-hud {
-  position: absolute;
-  bottom: 58px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(820px, 82vw);
-  opacity: 0;
-  transition: opacity 0.55s ease;
+.weapon-card-name {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--text-parchment);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.boss-hud.visible {
-  opacity: 1;
-}
-
-.boss-header {
+.weapon-card-body {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 6px;
+  align-items: flex-end;
 }
 
-.boss-name {
+.weapon-atk-big {
   font-family: var(--font-serif);
   font-size: 20px;
-  letter-spacing: 0.14em;
-  color: var(--text-parchment);
-  text-shadow: 0 2px 6px #000;
+  line-height: 1;
+  color: #f3dfb0;
+  font-variant-numeric: tabular-nums;
 }
 
-.boss-subtitle {
-  margin-left: 10px;
-  font-size: 12px;
-  letter-spacing: 0.14em;
+.weapon-atk-sub {
+  font-size: 9px;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
-  text-transform: uppercase;
+  margin-top: 2px;
 }
 
-.boss-combo-dmg {
-  font-family: var(--font-serif);
-  font-size: 17px;
-  color: #f0ca75;
-  text-shadow: 0 2px 6px #000;
+.weapon-silhouette {
+  width: 96px;
+  height: 28px;
+  color: rgba(235, 227, 208, 0.85);
+}
+
+.tac-weapon-card.fire-enchanted .weapon-silhouette {
+  color: #ff9c54;
+  filter: drop-shadow(0 0 6px rgba(255, 102, 24, 0.55));
+}
+
+@media (max-width: 780px) {
+  .player-hud-bl {
+    left: 14px;
+    bottom: 16px;
+    width: 44vw;
+  }
+  .player-hud-br {
+    right: 14px;
+    bottom: 16px;
+  }
+  .tactical-hints-row {
+    display: none;
+  }
+  .tac-weapon-card {
+    width: 140px;
+  }
+  .weapon-silhouette {
+    display: none;
+  }
 }
 
 /* Contextual Prompt & Toast */
 .interact-prompt {
   position: absolute;
-  bottom: 132px;
+  bottom: 112px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(11, 13, 18, 0.90);
+  background: rgba(11, 13, 18, 0.88);
   border: 1px solid var(--border-gold-strong);
-  padding: 9px 22px;
-  font-size: 14px;
+  padding: 8px 20px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   color: var(--text-parchment);
   opacity: 0;

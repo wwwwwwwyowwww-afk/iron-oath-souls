@@ -11,68 +11,29 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
+  <!-- Subtle Center Aim / Stance Crosshair (Fades when locked on) -->
+  <div id="center-reticle" class="center-reticle" aria-hidden="true"></div>
+
   <!-- 3D -> 2D Lock-On Reticle (WBP_LockOnDot) -->
   <div id="lockon-dot" class="lockon-dot" aria-hidden="true"></div>
 
   <!-- Camera Fade Overlay -->
   <div id="camera-fade" class="camera-fade"></div>
 
-  <!-- In-Game HUD (WBP_PlayerHUD) -->
+  <!-- In-Game HUD -->
   <div id="hud-root" class="hud-root">
-    <!-- Top-Left Player Status Bars & Estus Flask -->
-    <div class="player-hud-tl">
-      <div id="flask-slot" class="flask-slot" title="聖杯瓶 (按 R 飲用)">
-        <div class="flask-liquid"></div>
-        <div class="flask-label">聖杯</div>
-        <div id="flask-count" class="flask-count">5</div>
-        <div class="flask-key">R</div>
+    <!-- Top-Center Minimalist Tactical Compass -->
+    <div id="compass-bar" class="compass-bar" aria-hidden="true">
+      <div class="compass-window">
+        <div id="compass-track" class="compass-track"></div>
+        <div id="compass-markers" class="compass-markers"></div>
       </div>
-
-      <div class="bars-stack">
-        <div class="soul-bar-wrap hp-wrap">
-          <div id="player-hp-ghost" class="soul-bar-ghost"></div>
-          <div id="player-hp-main" class="soul-bar-main hp-main"></div>
-        </div>
-        <div class="soul-bar-wrap stamina-wrap">
-          <div id="player-stamina-ghost" class="soul-bar-ghost"></div>
-          <div id="player-stamina-main" class="soul-bar-main stamina-main"></div>
-        </div>
-        <div class="equip-readout">
-          <span id="hud-weapon-name">生鐵大劍</span>
-          <span class="equip-sep">·</span>
-          <span id="hud-armor-name">流浪騎士鎧甲</span>
-        </div>
+      <div class="compass-center-caret">
+        <span id="compass-deg" class="compass-deg">000</span>
       </div>
     </div>
 
-    <!-- Top-Right Quick Controls & Audio -->
-    <div class="hud-tr">
-      <button id="btn-mute" class="hud-mini-btn" type="button">音效: 開</button>
-      <button id="btn-help-toggle" class="hud-mini-btn" type="button">操作鍵位</button>
-    </div>
-
-    <!-- Collapsible Controls Legend -->
-    <aside id="controls-panel" class="controls-panel">
-      <div class="ctrl-row"><kbd>W A S D</kbd><span>八向移動</span></div>
-      <div class="ctrl-row"><kbd>左鍵 / J</kbd><span>大劍輕擊三連</span></div>
-      <div class="ctrl-row"><kbd>右鍵 / K</kbd><span>蓄力重劈（高削韌）</span></div>
-      <div class="ctrl-row"><kbd>Space / Shift</kbd><span>翻滾閃避（無敵幀）</span></div>
-      <div class="ctrl-row"><kbd>R</kbd><span>飲聖杯瓶（緩步回血）</span></div>
-      <div class="ctrl-row"><kbd>Q / 中鍵</kbd><span>鎖定 Boss 鏡頭</span></div>
-      <div class="ctrl-row"><kbd>E</kbd><span>營火 / 鐵匠 / 霧門 / 撿魂</span></div>
-      <div class="ctrl-row"><kbd>滑鼠 / 方向鍵</kbd><span>自由轉動視角</span></div>
-    </aside>
-
-    <!-- Bottom-Right Souls Counter -->
-    <div class="souls-counter">
-      <span id="souls-gain" class="souls-gain">+0</span>
-      <div class="souls-box">
-        <span class="souls-glyph">◈</span>
-        <span id="souls-total" class="souls-total">0</span>
-      </div>
-    </div>
-
-    <!-- Bottom-Center Boss HP Bar -->
+    <!-- Top-Center Boss HP Bar (Below Compass, Zero Bottom Overlap) -->
     <div id="boss-hud" class="boss-hud">
       <div class="boss-header">
         <div>
@@ -84,6 +45,92 @@
       <div class="soul-bar-wrap boss-wrap">
         <div id="boss-hp-ghost" class="soul-bar-ghost"></div>
         <div id="boss-hp-main" class="soul-bar-main boss-main"></div>
+      </div>
+    </div>
+
+    <!-- Top-Right Minimal Controls & Audio -->
+    <div class="hud-tr">
+      <button id="btn-mute" class="hud-mini-btn" type="button">[M] 音效: 開</button>
+      <button id="btn-help-toggle" class="hud-mini-btn" type="button">[H] 鍵位</button>
+    </div>
+
+    <!-- Collapsible Controls Legend (Collapsed by default for clean AAA viewport) -->
+    <aside id="controls-panel" class="controls-panel collapsed">
+      <div class="ctrl-row"><kbd>W A S D</kbd><span>八向移動</span></div>
+      <div class="ctrl-row"><kbd>左鍵 / J</kbd><span>大劍輕擊三連</span></div>
+      <div class="ctrl-row"><kbd>右鍵 / K</kbd><span>蓄力重劈（高削韌）</span></div>
+      <div class="ctrl-row"><kbd>Space / Shift</kbd><span>翻滾閃避（無敵幀）</span></div>
+      <div class="ctrl-row"><kbd>R</kbd><span>飲聖杯瓶（緩步回血）</span></div>
+      <div class="ctrl-row"><kbd>Q / 中鍵</kbd><span>鎖定 Boss 鏡頭</span></div>
+      <div class="ctrl-row"><kbd>E</kbd><span>營火 / 鐵匠 / 霧門 / 撿魂</span></div>
+      <div class="ctrl-row"><kbd>滑鼠 / 方向鍵</kbd><span>自由轉動視角</span></div>
+    </aside>
+
+    <!-- Bottom-Left Angled Status Bars (Reference Style) -->
+    <div class="player-hud-bl">
+      <div class="status-tag-row">
+        <span id="hud-knight-meta" class="knight-tag">IRON KNIGHT · LV.1</span>
+        <span id="hud-hp-num" class="hp-num">400 / 400</span>
+      </div>
+      <div class="skew-bars">
+        <div class="soul-bar-wrap hp-wrap">
+          <div id="player-hp-ghost" class="soul-bar-ghost"></div>
+          <div id="player-hp-main" class="soul-bar-main hp-main"></div>
+          <div class="bar-segments" aria-hidden="true"></div>
+        </div>
+        <div class="soul-bar-wrap stamina-wrap">
+          <div id="player-stamina-ghost" class="soul-bar-ghost"></div>
+          <div id="player-stamina-main" class="soul-bar-main stamina-main"></div>
+        </div>
+      </div>
+      <div class="armor-sub-readout">
+        <span id="hud-armor-name">流浪騎士鎧甲 (中負重)</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Tactical Gear & Weapon Card (Reference Style) -->
+    <div class="player-hud-br">
+      <div class="tactical-hints-row">
+        <span class="hint-chip">DODGE <kbd>SPACE</kbd></span>
+        <span class="hint-chip">LOCK <kbd>Q</kbd></span>
+        <span class="hint-chip">HEAVY <kbd>RMB / K</kbd></span>
+      </div>
+
+      <div class="tactical-dock">
+        <!-- Quick Slot 1: Estus Flask -->
+        <div id="flask-slot" class="tac-slot flask-slot" title="聖杯瓶 (按 R 飲用)">
+          <div class="tac-slot-key">R</div>
+          <div id="flask-liquid" class="flask-liquid"></div>
+          <svg class="tac-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M9 3h6M10 3v4l-5 6.5A4 4 0 0 0 8.2 20h7.6a4 4 0 0 0 3.2-6.5L14 7V3" />
+          </svg>
+          <div id="flask-count" class="tac-slot-val">5</div>
+        </div>
+
+        <!-- Quick Slot 2: Souls Counter -->
+        <div class="tac-slot souls-slot" title="持有靈魂">
+          <div class="tac-slot-key">SOULS</div>
+          <span id="souls-gain" class="souls-gain">+0</span>
+          <div class="souls-diamond">◈</div>
+          <div id="souls-total" class="tac-slot-val souls-num">0</div>
+        </div>
+
+        <!-- Main Weapon Card -->
+        <div id="weapon-card" class="tac-weapon-card">
+          <div class="weapon-card-top">
+            <span class="weapon-key-badge">LMB / J</span>
+            <span id="hud-weapon-name" class="weapon-card-name">生鐵大劍</span>
+          </div>
+          <div class="weapon-card-body">
+            <div class="weapon-stats-col">
+              <div id="hud-weapon-dmg" class="weapon-atk-big">119</div>
+              <div id="hud-weapon-sub" class="weapon-atk-sub">ATK · 補正 C</div>
+            </div>
+            <svg id="hud-weapon-svg" class="weapon-silhouette" viewBox="0 0 120 34" fill="none">
+              <path d="M8 17h18M24 9v16M27 13h72l14 4-14 4H27z" fill="currentColor"/>
+            </svg>
+          </div>
+        </div>
       </div>
     </div>
 

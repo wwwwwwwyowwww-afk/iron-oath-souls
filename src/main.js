@@ -39,10 +39,10 @@ class GameApp {
 
     // Camera state
     this.camYaw = 0; // 0 means camera behind player looking North (-Z)
-    this.camPitch = -0.24; // ~ -14 deg downward look
-    this.camDist = 6.4;
-    this.camEye = vec3.create(0, 3.2, 31);
-    this.camTarget = vec3.create(0, 1.4, 24);
+    this.camPitch = -0.18;
+    this.camDist = 5.2;
+    this.camEye = vec3.create(-1.4, 2.7, 30.2);
+    this.camTarget = vec3.create(-1.4, 1.5, 24.8);
     this.lockedOn = false;
 
     // Hitstop & Slow-mo & Camera Shake
@@ -165,11 +165,12 @@ class GameApp {
       e.stopPropagation();
       this.audio.unlock();
       this.audio.setMuted(!this.audio.muted);
-      muteBtn.textContent = this.audio.muted ? '音效: 關' : '音效: 開';
+      muteBtn.textContent = this.audio.muted ? '[M] 音效: 關' : '[M] 音效: 開';
     });
 
     // Quick touch/click controls & menu buttons
-    document.getElementById('btn-help-toggle').addEventListener('click', (e) => {
+    const helpBtn = document.getElementById('btn-help-toggle');
+    helpBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       document.getElementById('controls-panel').classList.toggle('collapsed');
     });
@@ -203,6 +204,8 @@ class GameApp {
 
       if (e.code === 'KeyM') {
         muteBtn.click();
+      } else if (e.code === 'KeyH') {
+        helpBtn.click();
       } else if (e.code === 'KeyQ' || e.code === 'Tab') {
         e.preventDefault();
         this.toggleLockOn();
@@ -383,7 +386,7 @@ class GameApp {
     } else if (target.type === 'blacksmith') {
       this.hud.openShopMenu();
     } else if (target.type === 'fogwall') {
-      this.player.startTraverseFogWall(14.5);
+      this.player.startTraverseFogWall(11.5);
     }
   }
 
@@ -564,34 +567,41 @@ class GameApp {
       }
     }
 
-    // Compute desired camera eye & target behind Knight
+    // Compute desired camera eye & target behind Knight (subtle over-the-shoulder framing)
+    const rightX = Math.cos(this.camYaw);
+    const rightZ = -Math.sin(this.camYaw);
+    const shoulderOffset = this.lockedOn ? 0.14 : 0.42;
+
     const targetPos = [
-      this.player.pos[0],
-      this.player.pos[1] + 1.55,
-      this.player.pos[2]
+      this.player.pos[0] + rightX * shoulderOffset,
+      this.player.pos[1] + 1.56,
+      this.player.pos[2] + rightZ * shoulderOffset
     ];
 
     if (this.lockedOn && this.boss) {
       const bPos = this.boss.getLockOnWorldPos();
-      targetPos[0] = lerp(targetPos[0], bPos[0], 0.28);
-      targetPos[1] = lerp(targetPos[1], bPos[1], 0.20);
-      targetPos[2] = lerp(targetPos[2], bPos[2], 0.28);
+      targetPos[0] = lerp(targetPos[0], bPos[0], 0.30);
+      targetPos[1] = lerp(targetPos[1], bPos[1], 0.22);
+      targetPos[2] = lerp(targetPos[2], bPos[2], 0.30);
     }
 
     const horizDist = Math.cos(this.camPitch) * this.camDist;
     const vertOffset = -Math.sin(this.camPitch) * this.camDist;
     const desiredEye = [
-      this.player.pos[0] + Math.sin(this.camYaw) * horizDist,
-      Math.max(0.7, this.player.pos[1] + 1.6 + vertOffset),
-      this.player.pos[2] + Math.cos(this.camYaw) * horizDist
+      this.player.pos[0] + rightX * shoulderOffset + Math.sin(this.camYaw) * horizDist,
+      Math.max(0.7, this.player.pos[1] + 1.62 + vertOffset),
+      this.player.pos[2] + rightZ * shoulderOffset + Math.cos(this.camYaw) * horizDist
     ];
 
-    // Keep camera inside arena walls cleanly
-    if (desiredEye[2] <= 17.6) {
+    // Keep camera inside arena walls cleanly (never back behind the fog wall!)
+    if (this.world.fightActive || this.player.pos[2] < 17.6 || desiredEye[2] <= 17.6) {
+      if (this.world.fightActive || this.player.pos[2] < 17.6) {
+        desiredEye[2] = Math.min(desiredEye[2], 17.0);
+      }
       const r = Math.hypot(desiredEye[0], desiredEye[2]);
-      if (r > 17.2) {
-        desiredEye[0] = (desiredEye[0] / r) * 17.2;
-        desiredEye[2] = (desiredEye[2] / r) * 17.2;
+      if (r > 17.1) {
+        desiredEye[0] = (desiredEye[0] / r) * 17.1;
+        desiredEye[2] = (desiredEye[2] / r) * 17.1;
       }
     } else {
       desiredEye[0] = clamp(desiredEye[0], -7.3, 7.3);
@@ -655,6 +665,19 @@ class GameApp {
 
     this._updateCamera(rawDt);
     this.hud.update(rawDt);
+
+    // Update top compass markers
+    const compassMarkers = [
+      { x: BONFIRE_POS[0], z: BONFIRE_POS[2], icon: '✦', cls: 'bonfire' }
+    ];
+    if (this.boss && this.boss.state !== 'Dead') {
+      const targetPt = this.world.fightActive ? this.boss.pos : FOGWALL_POS;
+      compassMarkers.push({ x: targetPt[0], z: targetPt[2], icon: '⚔', cls: 'boss' });
+    }
+    if (this.world.droppedOrb.active) {
+      compassMarkers.push({ x: this.world.droppedOrb.x, z: this.world.droppedOrb.z, icon: '◈', cls: 'orb' });
+    }
+    this.hud.updateCompass(this.camYaw, this.player.pos, compassMarkers);
 
     // Render 3D Scene
     const rect = this.canvas.getBoundingClientRect();

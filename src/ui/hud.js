@@ -24,7 +24,6 @@ class SoulBar {
       this.draining = false;
       this.ghostEl.style.width = `${(p * 100).toFixed(2)}%`;
     } else {
-      // Reset pause timer on consecutive hits so ghost bar holds total combo damage!
       this.waitTimer = this.delayTime;
       this.draining = false;
     }
@@ -47,6 +46,12 @@ class SoulBar {
     }
   }
 }
+
+const COMPASS_LABELS = {
+  0: 'N', 45: 'NE', 90: 'E', 135: 'SE',
+  180: 'S', 225: 'SW', 270: 'W', 315: 'NW'
+};
+const PX_PER_DEG = 2.4; // 12px per 5-deg tick
 
 export class SoulsHUD {
   constructor(saveManager, player, audio, callbacks) {
@@ -75,12 +80,27 @@ export class SoulsHUD {
     this.elBossName = document.getElementById('boss-name');
     this.elBossSubtitle = document.getElementById('boss-subtitle');
     this.elBossComboDmg = document.getElementById('boss-combo-dmg');
-    this.elFlaskCount = document.getElementById('flask-count');
-    this.elFlaskSlot = document.getElementById('flask-slot');
-    this.elEquipWeapon = document.getElementById('hud-weapon-name');
+
+    this.elKnightMeta = document.getElementById('hud-knight-meta');
+    this.elHpNum = document.getElementById('hud-hp-num');
     this.elEquipArmor = document.getElementById('hud-armor-name');
+
+    this.elFlaskCount = document.getElementById('flask-count');
+    this.elFlaskLiquid = document.getElementById('flask-liquid');
+    this.elFlaskSlot = document.getElementById('flask-slot');
     this.elSoulsTotal = document.getElementById('souls-total');
     this.elSoulsGain = document.getElementById('souls-gain');
+
+    this.elWeaponCard = document.getElementById('weapon-card');
+    this.elEquipWeapon = document.getElementById('hud-weapon-name');
+    this.elWeaponDmg = document.getElementById('hud-weapon-dmg');
+    this.elWeaponSub = document.getElementById('hud-weapon-sub');
+
+    this.elCompassTrack = document.getElementById('compass-track');
+    this.elCompassMarkers = document.getElementById('compass-markers');
+    this.elCompassDeg = document.getElementById('compass-deg');
+    this.elCenterReticle = document.getElementById('center-reticle');
+
     this.elInteractPrompt = document.getElementById('interact-prompt');
     this.elLockOnDot = document.getElementById('lockon-dot');
     this.elCameraFade = document.getElementById('camera-fade');
@@ -105,14 +125,52 @@ export class SoulsHUD {
     this.pendingVigor = 0;
     this.pendingEndurance = 0;
     this.pendingStrength = 0;
-    this.activeModal = null; // 'bonfire' | 'shop' | 'victory' | null
+    this.activeModal = null;
 
+    this._buildCompassTrack();
     this._bindModalEvents();
-    this.refreshStats();
+    this.refreshStats(true);
+  }
+
+  _buildCompassTrack() {
+    // Render -180 to +540 degrees (in 5-deg increments) for seamless infinite wrap
+    let html = '';
+    for (let deg = -180; deg <= 540; deg += 5) {
+      const norm = ((deg % 360) + 360) % 360;
+      const label = COMPASS_LABELS[norm];
+      const isMajor = norm % 45 === 0 || norm % 15 === 0;
+      html += `<div class="compass-tick ${isMajor ? 'major' : ''}">` +
+        (label ? `<span class="compass-tick-label">${label}</span>` : '') +
+        `<span class="compass-tick-line"></span></div>`;
+    }
+    this.elCompassTrack.innerHTML = html;
+  }
+
+  updateCompass(camYaw, playerPos, markers = []) {
+    const headingDeg = ((-camYaw * 180) / Math.PI % 360 + 360) % 360;
+    const winW = this.elCompassTrack.parentElement.clientWidth || 420;
+    const centerX = winW * 0.5;
+    // Track starts at -180 deg; tick center offset = 6px
+    const offset = centerX - (headingDeg + 180) * PX_PER_DEG - 6;
+    this.elCompassTrack.style.transform = `translate3d(${offset.toFixed(1)}px, 0, 0)`;
+    this.elCompassDeg.textContent = String(Math.round(headingDeg)).padStart(3, '0');
+
+    // Update marker icons
+    let mHtml = '';
+    for (const m of markers) {
+      const dx = m.x - playerPos[0];
+      const dz = m.z - playerPos[2];
+      const targetDeg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+      const rel = ((targetDeg - headingDeg + 540) % 360) - 180;
+      if (Math.abs(rel) <= 95) {
+        const px = centerX + rel * PX_PER_DEG;
+        mHtml += `<span class="compass-marker ${m.cls}" style="left:${px.toFixed(1)}px">${m.icon}</span>`;
+      }
+    }
+    this.elCompassMarkers.innerHTML = mHtml;
   }
 
   _bindModalEvents() {
-    // Bonfire Level-up + / - buttons
     document.querySelectorAll('[data-stat-delta]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const stat = btn.dataset.stat;
@@ -169,13 +227,25 @@ export class SoulsHUD {
 
   refreshStats(immediate = false) {
     const p = this.player;
+    const s = this.saveManager.data;
     this.hpBar.setPercent(p.hp / Math.max(1, p.maxHP), immediate);
     this.staminaBar.setPercent(p.stamina / Math.max(1, p.maxStamina), immediate);
+
+    this.elKnightMeta.textContent = `IRON KNIGHT · LV.${s.level}`;
+    this.elHpNum.textContent = `${Math.ceil(p.hp)} / ${p.maxHP}`;
+    this.elEquipArmor.textContent = `${p.armor.name} · ${p.armor.weightLabel}`;
+
     this.elFlaskCount.textContent = `${p.flasks}`;
+    this.elFlaskLiquid.style.height = `${Math.round((p.flasks / p.maxFlasks) * 100)}%`;
     this.elFlaskSlot.classList.toggle('empty', p.flasks <= 0);
+
+    const atk = Math.round(p.weapon.baseDamage + p.strengthBonus * p.weapon.strengthScaling);
     this.elEquipWeapon.textContent = p.weapon.name;
-    this.elEquipArmor.textContent = `${p.armor.name} (${p.armor.weightLabel.split('·')[0].trim()})`;
-    this.targetSouls = this.saveManager.data.currentSouls;
+    this.elWeaponDmg.textContent = `${atk}`;
+    this.elWeaponSub.textContent = `ATK · 補正 ${p.weapon.scalingGrade}`;
+    this.elWeaponCard.classList.toggle('fire-enchanted', Boolean(p.weapon.ambientFire));
+
+    this.targetSouls = s.currentSouls;
   }
 
   setSouls(newTotal, delta) {
@@ -223,8 +293,10 @@ export class SoulsHUD {
       this.elLockOnDot.style.display = 'block';
       this.elLockOnDot.style.left = `${screenPos.x}px`;
       this.elLockOnDot.style.top = `${screenPos.y}px`;
+      this.elCenterReticle.classList.add('hidden');
     } else {
       this.elLockOnDot.style.display = 'none';
+      this.elCenterReticle.classList.toggle('hidden', Boolean(this.activeModal));
     }
   }
 
@@ -255,7 +327,6 @@ export class SoulsHUD {
       this.audio.playBossFelled();
     }
 
-    // Restart CSS keyframe animation reliably
     void this.elBanner.offsetWidth;
     this.elBanner.classList.add('animate');
     this._bannerTimer = 3.6;
@@ -320,7 +391,6 @@ export class SoulsHUD {
     confirmBtn.disabled = !canAfford;
     document.getElementById('bf-cost').classList.toggle('insufficient', cost > s.currentSouls);
 
-    // Boss Trial Selection list
     const bossListEl = document.getElementById('bf-boss-list');
     bossListEl.innerHTML = '';
     DT_BOSSES.forEach((b, idx) => {
@@ -471,7 +541,6 @@ export class SoulsHUD {
     this.staminaBar.update(dt);
     this.bossBar.update(dt);
 
-    // Souls smooth roll counter
     if (Math.abs(this.displayedSouls - this.targetSouls) > 0.5) {
       this.displayedSouls = fInterpTo(this.displayedSouls, this.targetSouls, dt, 6.5);
       this.elSoulsTotal.textContent = Math.round(this.displayedSouls).toLocaleString();
