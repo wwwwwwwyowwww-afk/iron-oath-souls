@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON OATH: Ash &amp; Blade — 鐵誓：灰燼之刃 (3D 魂系網頁原型)</title>
+  <meta name="description" content="中世紀騎士魂系 Boss Rush 3D 網頁版：翻滾無敵幀、輸入緩衝、大劍三連擊與刀光火花、營火升級、鐵匠大劍商店、三段式 Boss 遞進試煉。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b0d11'/%3E%3Cpath d='M32 8 L37 40 L46 42 L46 46 L35 46 L35 55 L29 55 L29 46 L18 46 L18 42 L27 40 Z' fill='%23d4aa52'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 3D -> 2D Lock-On Reticle (WBP_LockOnDot) -->
+  <div id="lockon-dot" class="lockon-dot" aria-hidden="true"></div>
+
+  <!-- Camera Fade Overlay -->
+  <div id="camera-fade" class="camera-fade"></div>
+
+  <!-- In-Game HUD (WBP_PlayerHUD) -->
+  <div id="hud-root" class="hud-root">
+    <!-- Top-Left Player Status Bars & Estus Flask -->
+    <div class="player-hud-tl">
+      <div id="flask-slot" class="flask-slot" title="聖杯瓶 (按 R 飲用)">
+        <div class="flask-liquid"></div>
+        <div class="flask-label">聖杯</div>
+        <div id="flask-count" class="flask-count">5</div>
+        <div class="flask-key">R</div>
+      </div>
+
+      <div class="bars-stack">
+        <div class="soul-bar-wrap hp-wrap">
+          <div id="player-hp-ghost" class="soul-bar-ghost"></div>
+          <div id="player-hp-main" class="soul-bar-main hp-main"></div>
+        </div>
+        <div class="soul-bar-wrap stamina-wrap">
+          <div id="player-stamina-ghost" class="soul-bar-ghost"></div>
+          <div id="player-stamina-main" class="soul-bar-main stamina-main"></div>
+        </div>
+        <div class="equip-readout">
+          <span id="hud-weapon-name">生鐵大劍</span>
+          <span class="equip-sep">·</span>
+          <span id="hud-armor-name">流浪騎士鎧甲</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Right Quick Controls & Audio -->
+    <div class="hud-tr">
+      <button id="btn-mute" class="hud-mini-btn" type="button">音效: 開</button>
+      <button id="btn-help-toggle" class="hud-mini-btn" type="button">操作鍵位</button>
+    </div>
+
+    <!-- Collapsible Controls Legend -->
+    <aside id="controls-panel" class="controls-panel">
+      <div class="ctrl-row"><kbd>W A S D</kbd><span>八向移動</span></div>
+      <div class="ctrl-row"><kbd>左鍵 / J</kbd><span>大劍輕擊三連</span></div>
+      <div class="ctrl-row"><kbd>右鍵 / K</kbd><span>蓄力重劈（高削韌）</span></div>
+      <div class="ctrl-row"><kbd>Space / Shift</kbd><span>翻滾閃避（無敵幀）</span></div>
+      <div class="ctrl-row"><kbd>R</kbd><span>飲聖杯瓶（緩步回血）</span></div>
+      <div class="ctrl-row"><kbd>Q / 中鍵</kbd><span>鎖定 Boss 鏡頭</span></div>
+      <div class="ctrl-row"><kbd>E</kbd><span>營火 / 鐵匠 / 霧門 / 撿魂</span></div>
+      <div class="ctrl-row"><kbd>滑鼠 / 方向鍵</kbd><span>自由轉動視角</span></div>
+    </aside>
+
+    <!-- Bottom-Right Souls Counter -->
+    <div class="souls-counter">
+      <span id="souls-gain" class="souls-gain">+0</span>
+      <div class="souls-box">
+        <span class="souls-glyph">◈</span>
+        <span id="souls-total" class="souls-total">0</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Boss HP Bar -->
+    <div id="boss-hud" class="boss-hud">
+      <div class="boss-header">
+        <div>
+          <span id="boss-name" class="boss-name">鏽鐵守衛</span>
+          <span id="boss-subtitle" class="boss-subtitle">Iron Warden</span>
+        </div>
+        <span id="boss-combo-dmg" class="boss-combo-dmg"></span>
+      </div>
+      <div class="soul-bar-wrap boss-wrap">
+        <div id="boss-hp-ghost" class="soul-bar-ghost"></div>
+        <div id="boss-hp-main" class="soul-bar-main boss-main"></div>
+      </div>
+    </div>
+
+    <!-- Contextual Interaction Prompt -->
+    <div id="interact-prompt" class="interact-prompt"></div>
+
+    <!-- Combat Notice Toast (Perfect Dodge / Poise Break / Phase 2) -->
+    <div id="combat-toast" class="combat-toast"></div>
+  </div>
+
+  <!-- Feathered Banner Overlay (WBP_BannerOverlay) -->
+  <div id="banner-overlay" class="banner-overlay" aria-hidden="true">
+    <div class="banner-dim"></div>
+    <div class="banner-band">
+      <div id="banner-echo" class="banner-echo">YOU DIED</div>
+      <div id="banner-main" class="banner-main">YOU DIED</div>
+      <div id="banner-sub" class="banner-sub">魂歸營火</div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <section id="title-overlay" class="title-overlay">
+    <div class="title-frame">
+      <div class="title-kicker">SOULS-LIKE BOSS RUSH WEB VERTICAL SLICE</div>
+      <h1 class="title-heading">鐵誓：灰燼之刃</h1>
+      <div class="title-latin">IRON OATH — ASH &amp; BLADE</div>
+      <p class="title-desc">
+        中世紀騎士對決三重 Boss 試煉。精準翻滾無敵幀、輸入緩衝、雙手大劍三連劈與破韌硬直、營火加點與鐵匠鍛造。
+      </p>
+      <div class="title-actions">
+        <button id="btn-start-game" class="primary-crest-btn" type="button">踏入灰燼 · ENTER THE ASH</button>
+      </div>
+      <div class="title-hints">
+        提示：建議先於庭園<strong>營火 (E)</strong> 或<strong>鐵匠鋪 (E)</strong> 熟習揮劍與翻滾節奏，再穿過前方<strong>霧門</strong>迎戰《鏽鐵守衛》。
+      </div>
+    </div>
+  </section>
+
+  <!-- Bonfire Level-Up & Trial Selection Modal (WBP_LevelUpMenu) -->
+  <section id="bonfire-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel bonfire-panel">
+      <header class="modal-header">
+        <div>
+          <div class="modal-eyebrow">SANCTUARY BONFIRE</div>
+          <h2>營火休息 · 靈魂淬鍊與試煉抉擇</h2>
+        </div>
+        <div class="modal-souls-pill">持有靈魂：<strong id="bf-souls">0</strong></div>
+      </header>
+
+      <div class="modal-grid">
+        <div class="modal-col">
+          <h3 class="section-label">角色屬性加點（待確認預覽）</h3>
+          <div class="stat-summary">
+            <span>等級 <strong id="bf-level">1</strong></span>
+            <span>所需靈魂 <strong id="bf-cost">0</strong></span>
+          </div>
+
+          <div class="stat-rows">
+            <div class="stat-row">
+              <div>
+                <div class="stat-name">Vigor · 生命力</div>
+                <div class="stat-sub">提升生命上限（20 級軟上限）</div>
+              </div>
+              <div class="stat-ctrl">
+                <button class="step-btn" data-stat="vigor" data-stat-delta="-1" type="button">−</button>
+                <span id="bf-vigor" class="stat-val">10</span>
+                <button class="step-btn" data-stat="vigor" data-stat-delta="1" type="button">+</button>
+              </div>
+            </div>
+
+            <div class="stat-row">
+              <div>
+                <div class="stat-name">Endurance · 耐力</div>
+                <div class="stat-sub">增加精力上限與連斬翻滾次數</div>
+              </div>
+              <div class="stat-ctrl">
+                <button class="step-btn" data-stat="endurance" data-stat-delta="-1" type="button">−</button>
+                <span id="bf-endurance" class="stat-val">10</span>
+                <button class="step-btn" data-stat="endurance" data-stat-delta="1" type="button">+</button>
+              </div>
+            </div>
+
+            <div class="stat-row">
+              <div>
+                <div class="stat-name">Strength · 力量</div>
+                <div class="stat-sub">強化大劍武器物理補正傷害</div>
+              </div>
+              <div class="stat-ctrl">
+                <button class="step-btn" data-stat="strength" data-stat-delta="-1" type="button">−</button>
+                <span id="bf-strength" class="stat-val">12</span>
+                <button class="step-btn" data-stat="strength" data-stat-delta="1" type="button">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="derived-preview">
+            <div><span>最大生命</span><strong id="bf-hp-preview">400</strong></div>
+            <div><span>最大精力</span><strong id="bf-stamina-preview">100</strong></div>
+            <div><span>當前大劍威力</span><strong id="bf-dmg-preview">119</strong></div>
+          </div>
+
+          <button id="btn-level-confirm" class="primary-crest-btn full-btn" type="button" disabled>確認注入靈魂升級</button>
+        </div>
+
+        <div class="modal-col">
+          <h3 class="section-label">霧門後方試煉 Boss（由易到難遞進）</h3>
+          <div id="bf-boss-list" class="boss-select-list"></div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button id="btn-reset-save" class="danger-link-btn" type="button">重置存檔（新開輪迴）</button>
+        <button id="btn-bonfire-leave" class="secondary-btn" type="button">起身離開營火</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- Blacksmith Shop Modal (WBP_BlacksmithShop) -->
+  <section id="shop-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel shop-panel">
+      <header class="modal-header">
+        <div>
+          <div class="modal-eyebrow">BLACKSMITH FORGE · WEAPONS &amp; ARMOR</div>
+          <h2>鐵匠鍛造所 · 大劍與重輕鎧甲</h2>
+        </div>
+        <div class="modal-souls-pill">持有靈魂：<strong id="shop-souls">0</strong></div>
+      </header>
+
+      <div class="modal-grid">
+        <div class="modal-col">
+          <h3 class="section-label">雙手大劍庫</h3>
+          <div id="shop-weapons-list" class="shop-list"></div>
+        </div>
+        <div class="modal-col">
+          <h3 class="section-label">鎧甲負重配置（影響翻滾節奏）</h3>
+          <div id="shop-armors-list" class="shop-list"></div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <span class="footer-note">提示：裝備《黑曜特大劍》或《灰燼王巨劍》會即刻點燃常駐劍身火焰與火屬刀光</span>
+        <button id="btn-shop-leave" class="secondary-btn" type="button">離開鐵匠鋪</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- Victory Summary Modal -->
+  <section id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel victory-panel">
+      <div class="modal-eyebrow">TRIAL COMPLETED</div>
+      <h2>灰燼盡頭 · 全 Boss 試煉通關</h2>
+      <p class="victory-copy">
+        你已擊敗《鏽鐵守衛》、《燼火審判者》與二階段覺醒的《深淵灰燼王》，完成了這場魂系鐵血試煉。
+      </p>
+      <div class="victory-stats">
+        <div><span>最終等級</span><strong id="vic-level">1</strong></div>
+        <div><span>通關武器</span><strong id="vic-weapon">生鐵大劍</strong></div>
+        <div><span>陣亡次數</span><strong id="vic-deaths">0</strong></div>
+        <div><span>完美閃避</span><strong id="vic-dodges">0</strong></div>
+      </div>
+      <div class="modal-footer center-footer">
+        <button id="btn-victory-continue" class="primary-crest-btn" type="button">繼續探索與重戰 Boss</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
